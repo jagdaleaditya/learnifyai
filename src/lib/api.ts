@@ -1,3 +1,4 @@
+import { apiHeaders, auth } from './firebase';
 // Client for the local LearnifyAI API (server/). API keys live only on the server; the browser never sees them.
 import * as React from 'react';
 import type { Slide } from './mock-data';
@@ -29,8 +30,8 @@ export interface Health { ok: boolean; providers: string[]; runners: { java: boo
 export interface Progress { step?: number; pct?: number; log?: string }
 export interface GenerateParams { topic: string; level: string; language: string; version: string; durationMin: number; objectives: string[]; audience: string }
 
-async function req<T>(path: string, body?: unknown, timeoutMs = 130000): Promise<T> {
-  const res = await fetch(BASE + path, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(timeoutMs) });
+export async function req<T>(path: string, body?: unknown, timeoutMs = 130000): Promise<T> {
+  const res = await fetch(BASE + path, { method: body ? 'POST' : 'GET', headers: { ...await apiHeaders(), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(timeoutMs) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error((data as { error?: string }).error ?? `Request failed (${res.status})`);
   return data as T;
@@ -49,7 +50,7 @@ export const api = {
 
   /** Streams progress events, resolves with the verified course content. */
   async generate(p: GenerateParams, onProgress: (e: Progress) => void): Promise<CourseContent> {
-    const res = await fetch(BASE + '/api/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) });
+    const res = await fetch(BASE + '/api/generate', { method: 'POST', headers: { ...await apiHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(p) });
     if (!res.ok || !res.body) throw new Error(`Generation failed (${res.status})`);
     const reader = res.body.getReader(), dec = new TextDecoder();
     let buf = '', result: CourseContent | null = null, error = '';
@@ -73,7 +74,7 @@ export const api = {
 
   /** Downloads a generated file (pptx, pdf, notes, quiz, cheat, report, code, exercises, package). */
   async download(format: string, payload: { course: unknown; content: CourseContent; brand?: unknown }) {
-    const res = await fetch(`${BASE}/api/export/${format}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const res = await fetch(`${BASE}/api/export/${format}`, { method: 'POST', headers: { ...await apiHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `Export failed (${res.status})`);
     const name = res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? `export.${format}`;
     const url = URL.createObjectURL(await res.blob());
@@ -88,7 +89,7 @@ export function useApi() {
   const [health, setHealth] = React.useState<Health | null>(null);
   const [online, setOnline] = React.useState<boolean | null>(null);
   const refresh = React.useCallback(async (probe = false) => {
-    try { const h = await api.health(probe); setHealth(h); setOnline(h.providers.length > 0); return h; }
+    try { const h = await api.health(probe); setHealth(h); setOnline(!!auth?.currentUser && h.providers.length > 0); return h; }
     catch { setHealth(null); setOnline(false); return null; }
   }, []);
   React.useEffect(() => { void refresh(); }, [refresh]);

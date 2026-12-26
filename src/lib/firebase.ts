@@ -14,8 +14,8 @@ const firebaseConfig = {
 };
 if (!firebaseConfig.apiKey) console.warn('Firebase API key missing: set VITE_GOOGLE_API_KEY in .env. Google sign-in will not work.');
 
-const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-export const auth = getAuth(app);
+const app = !firebaseConfig.apiKey ? null : !getApps().length ? initializeApp(firebaseConfig) : getApp();
+export const auth = app ? getAuth(app) : null;
 
 export const googleProvider = new GoogleAuthProvider();
 // Force Google to show the account chooser popup (Choose an account)
@@ -25,6 +25,7 @@ googleProvider.setCustomParameters({
 
 export async function loginWithGoogle() {
   try {
+    if (!auth) throw new Error('Firebase unavailable');
     const result = await signInWithPopup(auth, googleProvider);
     const user = result.user;
     return {
@@ -47,3 +48,8 @@ export async function loginWithGoogle() {
 }
 
 export { signInWithRedirect, signOut };
+
+export async function apiHeaders(): Promise<Record<string,string>> {
+ const token = await auth?.currentUser?.getIdToken();
+ return token ? {Authorization:'Bearer '+token} : {};
+}

@@ -104,7 +104,7 @@ export default function CreateCourse() {
     if (!validate(0) || !validate(4)) { toast.error('Please complete the required fields'); return; }
     setGenerating(true);
     contentRef.current = null;
-    if (!online) { setLive(undefined); return; }
+    if (!online) { onDone(); return; }
     setLive({ step: 0, pct: 2, log: [], done: false });
     try {
       const content = await api.generate({ topic: topic.trim(), level, language, version, durationMin: duration, objectives, audience }, e =>
@@ -121,17 +121,17 @@ export default function CreateCourse() {
     const content = contentRef.current;
     const sum = content?.summary;
     const c = addCourse({
-      title: topic.trim(), description, level, durationMin: duration, language: language as Course['language'], runtime: RUNTIME[version] ?? version,
+      title: topic.trim(), description, level, durationMin: duration, language: content ? language as Course['language'] : 'Java', runtime: content ? RUNTIME[version] ?? version : 'Java template',
       slides: content ? content.slides.length : 12,
-      snippets: sum ? { passed: sum.passed, total: sum.verifiable } : { passed: 14, total: 14 },
-      status: !sum ? 'verified' : sum.verifiable === 0 ? 'review' : sum.failed > 0 ? 'review' : 'verified',
+      snippets: sum ? { passed: sum.passed, total: sum.verifiable } : { passed: 0, total: 0 },
+      status: !sum ? 'draft' : sum.verifiable === 0 ? 'review' : sum.failed > 0 ? 'review' : 'verified',
       statusNote: sum ? (sum.verifiable === 0 ? `Not executable here (${language})` : sum.failed > 0 ? `${sum.failed} snippet(s) failed after 3 attempts` : undefined) : undefined,
-      coverage: 92, tags: objectives.slice(0, 2).map(o => o.split(' ').slice(-1)[0]), accent: ACCENTS[language] ?? ['#4F46E5', '#7C3AED'],
+      coverage: 0, tags: objectives.slice(0, 2).map(o => o.split(' ').slice(-1)[0]), accent: ACCENTS[language] ?? ['#4F46E5', '#7C3AED'],
     });
     if (content) setContent(c.id, content);
     created.current = c;
     setGenerating(false); setLive(undefined);
-    toast.success('Course generated & verified', { description: sum ? `${c.title} · ${sum.passed}/${sum.verifiable} snippets passed${sum.autoFixed ? ` (${sum.autoFixed} auto-fixed)` : ''}` : `${c.title} · 14/14 snippets passed (1 auto-fixed)` });
+    toast.success(!sum ? 'Sample draft saved' : c.status==='verified' ? 'Verification passed' : 'Course ready for review', { description: sum ? `${c.title} · ${sum.passed}/${sum.verifiable} snippets passed${sum.autoFixed ? ` (${sum.autoFixed} auto-fixed)` : ''}` : `${c.title} · Java sample · No code was run` });
     navigate(`/studio/${c.id}?new=1`);
   }, [addCourse, setContent, topic, description, level, duration, language, version, objectives, navigate]);
 
@@ -139,7 +139,7 @@ export default function CreateCourse() {
 
   return (
     <div>
-      <PageHeader eyebrow="Workspace" title="Create a new course" description="Tell us what to teach. We generate the material, run every snippet and only hand it over when it passes."
+      <PageHeader eyebrow="Workspace" title="Create a new course" description="Choose a topic and review your teaching materials before sharing."
         actions={<Button variant="ghost" onClick={() => navigate('/courses')}><X /> Cancel</Button>} />
 
       {/* Stepper */}
@@ -349,7 +349,7 @@ export default function CreateCourse() {
             <span className="hidden text-xs text-muted-foreground sm:inline">Step {step + 1} of {STEPS.length}</span>
             {step < STEPS.length - 1
               ? <Button variant="gradient" onClick={next}>Continue <ArrowRight /></Button>
-              : <Button variant="gradient" size="lg" onClick={generate}><Sparkles /> Generate & Verify Course</Button>}
+              : <Button variant="gradient" size="lg" onClick={generate}><Sparkles /> {online ? 'Generate course' : 'Open sample draft'}</Button>}
           </div>
         </Card>
 
@@ -370,7 +370,7 @@ export default function CreateCourse() {
               })}
             </ul>
             <div className={cn('mt-5 rounded-lg p-3 text-xs', online ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-muted/60 text-muted-foreground')}>
-              {online ? <><span className="font-semibold">Live AI mode.</span> A real model writes the course and every snippet runs on this machine. Expect 30 to 90 seconds.</> : <><span className="font-semibold text-foreground">Sample mode.</span> The AI server isn’t running, so this generates the built-in sample course. Start it with <code className="font-mono">npm run dev:all</code>.</>}
+              {online ? <><span className="font-semibold">Live AI mode.</span> Code remains unverified when execution is unavailable.</> : <><span className="font-semibold text-foreground">Sample mode.</span> This opens a Java template with your title. No AI generation or code execution.</>}
             </div>
           </Card>
         </aside>

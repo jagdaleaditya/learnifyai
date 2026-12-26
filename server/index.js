@@ -1,4 +1,7 @@
 import './env.js';
+import {account,backup} from './accounts.js';
+import {resolve} from 'node:path';
+import {readFileSync} from 'node:fs';
 import express from 'express';
 import { providers, chat } from './llm.js';
 import { run, runnerFor, toolchains } from './runner.js';
@@ -17,10 +20,10 @@ app.disable('x-powered-by');
 const trust = process.env.TRUST_PROXY;
 if (trust) app.set('trust proxy', /^\d+$/.test(trust) ? Number(trust) : trust);
 
-app.use(securityHeaders);
+app.use('/api',securityHeaders);
 app.use(requireHttps);
 app.use(originGuard);
-app.use(remoteGate);
+app.use('/api',remoteGate);
 app.use('/api', rateLimit({ name: 'all', windowMs: 60_000, max: +process.env.RATE_LIMIT_PER_MIN || 120 }));
 app.use(requireJson);
 app.use(express.json({ limit: '4mb', strict: true }));
@@ -32,8 +35,11 @@ const FORMATS = ['pptx', 'pdf', 'notes', 'quiz', 'cheat', 'report', 'code', 'exe
 const lang = v => { const s = str(v, { max: 40, name: 'language' }); return s; };
 const code = v => str(v, { max: 100_000, name: 'code' });
 
-app.get('/api/health', wrap(async (req, res) => {
-  const out = { ok: true, providers: providers(), runners: toolchains(), knowledge: kb.stats() };
+app.get('/api/backup', account, backup);
+app.post('/api/backup', account, backup);
+app.use(['/api/generate','/api/chat','/api/fix','/api/slide','/api/run','/api/auth/record-login'], account);
+app.get('/api/health', (req,res,next)=>req.query.probe ? account(req,res,next) : next(), wrap(async (req, res) => {
+  const out = { ok: true, providers: process.env.FIREBASE_PROJECT_ID ? providers() : [], runners: toolchains(), knowledge: kb.stats() };
   if (req.query.probe) {
     try { const r = await chat({ messages: [{ role: 'user', content: 'Reply with the single word: ok' }], maxTokens: 8, timeoutMs: 20000 }); out.probe = { ok: true, provider: r.provider }; }
     catch (e) { out.probe = { ok: false, error: isProd ? 'Provider check failed.' : e.message.slice(0, 300) }; }
@@ -44,7 +50,7 @@ app.get('/api/health', wrap(async (req, res) => {
 // ---------- Auth records ----------
 app.post('/api/auth/record-login', rateLimit({ name: 'login', windowMs: 60_000, max: 10 }), wrap(async (req, res) => {
   const b = req.body ?? {};
-  const email = str(b.email, { max: 254, name: 'email', required: true }).trim().toLowerCase();
+  const email = str(req.identity.email, { max: 254, name: 'email', required: true }).trim().toLowerCase();
   if (!EMAIL_RE.test(email)) throw new BadRequest('A valid email is required.');
   const result = db.recordLogin({
     email,
@@ -120,7 +126,7 @@ app.post('/api/generate', ...heavy, (req, res, next) => {
 
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   let closed = false;
-  req.on('close', () => { closed = true; });
+  res.on('close', () => { closed = true; });
   const send = (event, data) => { if (!closed) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
   const ping = setInterval(() => { if (!closed) res.write(': keep-alive\n\n'); }, 15000);
   generateCourse(p, e => send('progress', e))
@@ -158,10 +164,25 @@ app.post('/api/ingest', requireAdmin, rateLimit({ name: 'ingest', windowMs: 60_0
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 app.use(errorHandler);
+if (isProd) {
+  // Keep the production server aligned with the static hosting headers.
+  const headers = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8')
+    .split(/\r?\n\r?\n/)[0].split(/\r?\n/).slice(1)
+    .filter(line => line.includes(': '))
+    .map(line => line.trim().split(/: (.*)/));
+  app.use((req, res, next) => {
+    for (const [key, value] of headers) {
+      if (req.secure || key !== 'Strict-Transport-Security') res.setHeader(key, value);
+    }
+    next();
+  });
+  app.use(express.static('dist'));
+  app.get('/{*path}', (_req,res)=>res.sendFile(resolve('dist/index.html')));
+}
 
 const port = +process.env.PORT || 8787;
 // Bind to localhost by default; Nginx on the same machine forwards to it. Use HOST=0.0.0.0 only inside a container.
-const host = process.env.HOST || '127.0.0.1';
+const host = process.env.RENDER ? '0.0.0.0' : process.env.HOST || '127.0.0.1';
 const server = app.listen(port, host, () => {
   console.log(`LearnifyAI API on http://${host}:${port}${isProd ? ' (production)' : ''}`);
   console.log(`  providers: ${providers().join(', ') || 'NONE (add keys to server/.env)'}`);

@@ -25,9 +25,9 @@ export default function Reports() {
   const loading = useFakeLoad(450);
   const navigate = useNavigate();
   const { courses, contents } = useStore();
-  const reports = React.useMemo<Report[]>(() => courses.filter(c => c.snippets.total > 0 || contents[c.id]).map((c, i) => ({
+  const reports = React.useMemo<Report[]>(() => courses.filter(c => c.snippets.total > 0 && contents[c.id]?.live).map((c, i) => ({
     id: contents[c.id]?.live ? `rep-${c.id}` : `rep-${100 + i}`, courseId: c.id, course: c.title, date: c.updatedAt, passed: c.snippets.passed, failed: c.snippets.total - c.snippets.passed, total: c.snippets.total, runtime: c.runtime,
-    status: c.snippets.total && c.snippets.passed === c.snippets.total ? 'passed' : c.status === 'failed' ? 'failed' : 'review', durationS: +((contents[c.id]?.snippets.reduce((a, x) => a + x.ms, 0) ?? c.snippets.total * 480) / (contents[c.id] ? 1000 : 1000) + 3.1).toFixed(1),
+    status: c.snippets.total && c.snippets.passed === c.snippets.total ? 'passed' : c.status === 'failed' ? 'failed' : 'review', durationS: +((contents[c.id]?.snippets.reduce((a, x) => a + x.ms, 0) ?? c.snippets.total * 480) / (contents[c.id] ? 1000 : 1000)).toFixed(1),
   })), [courses, contents]);
   const [params, setParams] = useSearchParams();
   const [q, setQ] = React.useState('');
@@ -47,6 +47,7 @@ export default function Reports() {
   const bars = barSrc?.live ? barSrc.snippets.map(s => ({ name: s.name.replace(/^Exercise \d+ · /, 'Ex: ').slice(0, 12), ms: s.ms, fixed: s.attempts.length > 1 })) : snippets.map(s => ({ name: s.name.split(' ')[0].replace('BankAccount.', '').slice(0, 12), ms: s.ms, fixed: !!s.failsFirst }));
 
   if (loading) return <PageSkeleton />;
+  if (!courses.some(c=>contents[c.id]?.live && c.snippets.total>0)) return <section><h1 className="text-2xl font-bold">Verification reports</h1><p className="my-4">No execution results yet. Sample drafts do not produce verification reports.</p><Button onClick={()=>navigate('/verification')}>Open verification</Button></section>;
 
   return (
     <div>
@@ -126,7 +127,7 @@ export default function Reports() {
 }
 
 function ReportDrawer({ r, content }: { r: Report; content?: CourseContent }) {
-  const { online } = useApi();
+  const { health: online } = useApi();
   const { courses } = useStore();
   const [downloading, setDownloading] = React.useState(false);
   const [openLog, setOpenLog] = React.useState<string | null>(null);

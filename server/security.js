@@ -100,13 +100,13 @@ export function concurrencyLimit(max = 3) {
  * so requests forwarded by Nginx are no longer mistaken for local ones.
  */
 export function remoteGate(req, res, next) {
-  if (env('ALLOW_REMOTE') === '1' || isLoopback(req.ip)) return next();
+  if (process.env.RENDER || env('ALLOW_REMOTE') === '1' || isLoopback(req.ip)) return next();
   res.status(403).json({ error: 'Local access only (set ALLOW_REMOTE=1 to change).' });
 }
 
 /** Admin-only routes: local requests pass; remote ones need "Authorization: Bearer <ADMIN_TOKEN>". */
 export function requireAdmin(req, res, next) {
-  if (isLoopback(req.ip) && !req.headers['x-forwarded-for']) return next();
+  if (!isProd && !process.env.RENDER && env('ALLOW_REMOTE') !== '1' && isLoopback(req.ip) && !req.headers['x-forwarded-for']) return next();
   const token = env('ADMIN_TOKEN');
   const given = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
   if (token.length >= 24 && given.length === token.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(token))) return next();
@@ -115,7 +115,7 @@ export function requireAdmin(req, res, next) {
 
 /** Remote code execution via /api/run can be switched off entirely with ENABLE_CODE_RUN=0. */
 export function codeRunEnabled(req, res, next) {
-  if (env('ENABLE_CODE_RUN', '1') === '0') return res.status(403).json({ error: 'Code execution is disabled on this server.' });
+  if (process.env.RENDER || env('ENABLE_CODE_RUN') !== '1') return res.status(403).json({ error: 'Code execution is disabled on this server.' });
   next();
 }
 

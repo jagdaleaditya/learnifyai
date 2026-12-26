@@ -26,7 +26,7 @@ export const NAV: { group: string; items: { to: string; label: string; icon: Luc
     { to: '/courses/new', label: 'Create Course', icon: WandSparkles },
     { to: '/studio/java-oop', label: 'Course Studio', icon: Presentation, match: '/studio' },
   ] },
-  { group: 'Intelligence', items: [
+  { group: 'Verification', items: [
     { to: '/verification', label: 'Code Verification', icon: ShieldCheck },
     { to: '/reports', label: 'Verification Reports', icon: FileChartColumn },
     { to: '/upgrades', label: 'Version Upgrades', icon: CircleArrowUp },
@@ -53,7 +53,7 @@ function isActive(pathname: string, to: string, match?: string) {
 function Sidebar({ collapsed, onToggle, onNavigate, mobile }: { collapsed: boolean; onToggle?: () => void; onNavigate?: () => void; mobile?: boolean }) {
   const { pathname } = useLocation();
   return (
-    <aside className={cn('flex h-full flex-col border-r bg-sidebar text-sidebar-fg', collapsed ? 'w-[76px]' : 'w-[264px]', 'transition-[width] duration-300')}>
+    <aside aria-label="Workspace sidebar" className={cn('flex h-full flex-col border-r bg-sidebar text-sidebar-fg', collapsed ? 'w-[76px]' : 'w-[264px]', 'transition-[width] duration-300')}>
       <div className={cn('flex h-16 shrink-0 items-center gap-2 border-b', collapsed ? 'justify-center px-2' : 'px-5')}>
         <Logo compact={collapsed} className="min-w-0" />
         {mobile && <button onClick={onNavigate} aria-label="Close menu" className="ml-auto rounded-md p-1.5 text-slate-500 hover:bg-sidebar-hover hover:text-slate-900"><X className="h-5 w-5" /></button>}
@@ -61,11 +61,11 @@ function Sidebar({ collapsed, onToggle, onNavigate, mobile }: { collapsed: boole
       {!collapsed && (
         <div className="px-5 pt-4">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-700">
-            <span className="ping-dot h-1.5 w-1.5 rounded-full bg-emerald-400" /> Trainer Portal
+            <span className="ping-dot h-1.5 w-1.5 rounded-full bg-emerald-400" /> Teaching space
           </span>
         </div>
       )}
-      <nav className="scrollbar-thin flex-1 overflow-y-auto px-3 py-4" aria-label="Main">
+      <nav className="scrollbar-thin flex-1 overflow-y-auto px-3 py-4" aria-label="Workspace navigation">
         {NAV.map(g => (
           <div key={g.group} className="mb-5">
             {collapsed ? <div className="mx-auto mb-2 h-px w-6 bg-border" /> : <div className="mb-1.5 px-3 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-sidebar-muted">{g.group}</div>}
@@ -73,7 +73,7 @@ function Sidebar({ collapsed, onToggle, onNavigate, mobile }: { collapsed: boole
               {g.items.map(item => {
                 const active = isActive(pathname, item.to, item.match);
                 const link = (
-                  <NavLink to={item.to} onClick={onNavigate}
+                  <NavLink aria-label={collapsed ? item.label : undefined} to={item.to} onClick={onNavigate}
                     className={cn('group flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-all',
                       collapsed && 'justify-center px-0',
                       active ? 'bg-primary text-white shadow-md shadow-indigo-500/30' : 'text-sidebar-fg hover:bg-sidebar-hover hover:text-slate-900')}>
@@ -108,7 +108,7 @@ function Notifications() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Notifications" className="relative">
+        <Button variant="ghost" size="icon" aria-label={unread+" notifications"} className="relative">
           <Bell />
           {unread > 0 && <span key={unread} className="animate-in zoom-in-50 duration-300 absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-card">{unread}</span>}
         </Button>
@@ -175,13 +175,13 @@ export function AppLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-card/80 px-3 backdrop-blur-xl sm:gap-3 sm:px-6">
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu /></Button>
-          <button onClick={() => setPaletteOpen(true)} className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg border bg-background px-3 text-sm text-muted-foreground shadow-sm transition hover:border-primary/40 sm:max-w-md" aria-label="Search (Ctrl+K)">
+          <button onClick={() => setPaletteOpen(true)} className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg border bg-background px-3 text-sm text-muted-foreground shadow-sm transition hover:border-primary/40 sm:max-w-md">
             <Search className="h-4 w-4 shrink-0" />
             <span className="truncate">Search courses, pages, actions…</span>
             <kbd className="ml-auto hidden items-center gap-0.5 rounded-md border bg-muted px-1.5 py-0.5 font-mono text-[11px] font-medium sm:inline-flex">{isMac ? '⌘' : 'Ctrl'} K</kbd>
           </button>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            <button onClick={() => navigate('/settings?tab=ai')} className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition hover:bg-muted md:inline-flex ${online ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted-foreground'}`} aria-label="AI status">
+            <button onClick={() => navigate('/settings?tab=ai')} className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition hover:bg-muted md:inline-flex ${online ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted-foreground'}`}>
               <span className={`h-1.5 w-1.5 rounded-full ${online ? 'bg-emerald-500' : online === false ? 'bg-slate-400' : 'bg-amber-400'}`} />{online ? 'AI live' : online === false ? 'Sample mode' : 'Checking…'}
             </button>
             <Tip label="AI assistant"><Button variant="ghost" size="icon" onClick={() => setAssistantOpen(true)} aria-label="AI assistant"><Sparkles /></Button></Tip>
@@ -192,7 +192,7 @@ export function AppLayout() {
             <Button variant="gradient" className="hidden sm:inline-flex" onClick={() => navigate('/courses/new')}><Plus /> New Course</Button>
             <Button variant="gradient" size="icon" className="sm:hidden" onClick={() => navigate('/courses/new')} aria-label="New course"><Plus /></Button>
             <DropdownMenu>
-              <DropdownMenuTrigger className="ml-1 rounded-full outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring" aria-label="Account menu">
+              <DropdownMenuTrigger className="ml-1 rounded-full outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring" aria-label={(user?.initials ?? 'AM')+' account menu'}>
                 <Avatar>
                   {user?.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
                   <AvatarFallback>{user?.initials ?? 'AM'}</AvatarFallback>

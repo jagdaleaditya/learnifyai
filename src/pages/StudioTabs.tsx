@@ -30,7 +30,10 @@ export function CodeExamples({ content, online }: { content: CourseContent; onli
 
   const run = async (e: CourseContent['examples'][number]) => {
     setState(s => ({ ...s, [e.id]: { running: true } }));
-    if (!live) { await sleep(900 + Math.random() * 400); setState(s => ({ ...s, [e.id]: { running: false, out: e.output, ms: e.ms, ok: true } })); return; }
+    if (!live || !content.runnerLang) {
+      setState(s=>({...s,[e.id]:{running:false,err:'Execution unavailable. No code was run.'}}));
+      return;
+    }
     try {
       const r = await api.run(content.language, codes[e.id]);
       setState(s => ({ ...s, [e.id]: { running: false, out: r.stdout, err: r.stderr, ms: r.ms, ok: r.ok && same(r.stdout, e.expected) } }));
@@ -92,7 +95,7 @@ export function Exercises({ content, online }: { content: CourseContent; online:
   const r = runs[ex.id];
 
   const runTests = async () => {
-    if (live) {
+    if (live && content.runnerLang) {
       setRuns(s => ({ ...s, [ex.id]: { running: true, tests: [], shown: 0 } }));
       try {
         const res = await api.run(content.language, code[ex.id]);
@@ -100,17 +103,14 @@ export function Exercises({ content, online }: { content: CourseContent; online:
         for (let k = 1; k <= tests.length; k++) { await sleep(140); setRuns(s => ({ ...s, [ex.id]: { running: k < tests.length, tests, shown: k, stdout: res.stdout, stderr: res.stderr } })); }
         if (!tests.length) setRuns(s => ({ ...s, [ex.id]: { running: false, tests, shown: 0, stdout: res.stdout, stderr: res.stderr } }));
         const failed = tests.filter(t => !t.pass).length;
-        if (!tests.length) toast.error('The program did not run any tests', { description: res.stderr.split('\n')[0] || 'Check the console output.' });
+        if (!res.ok) toast.error(res.stderr || "Execution failed");
+        else if (!tests.length) toast.error('The program did not run any tests', { description: res.stderr.split('\n')[0] || 'Check the console output.' });
         else if (failed) toast.warning(`${tests.length - failed}/${tests.length} tests passed`, { description: 'Check the failing test for a hint.' });
         else toast.success(`All ${tests.length} tests passed`);
       } catch (err) { setRuns(s => ({ ...s, [ex.id]: { running: false, tests: [], shown: 0, stderr: err instanceof Error ? err.message : 'Run failed' } })); }
       return;
     }
-    setRuns(s => ({ ...s, [ex.id]: { running: true, tests: ex.tests, shown: 0 } }));
-    for (let k = 1; k <= ex.tests.length; k++) { await sleep(260); setRuns(s => ({ ...s, [ex.id]: { running: k < ex.tests.length, tests: ex.tests, shown: k } })); }
-    const failed = ex.tests.filter(t => !t.pass).length;
-    if (failed) toast.warning(`${ex.tests.length - failed}/${ex.tests.length} tests passed`, { description: 'Check the failing test for a hint.' });
-    else toast.success(`All ${ex.tests.length} tests passed`);
+    toast.info('No tests were run. This course needs a configured runner.');
   };
 
   const tests = live ? (r?.tests ?? ex.tests) : ex.tests;
@@ -354,7 +354,7 @@ export function CheatSheet({ title, runtime, content }: { title: string; runtime
         <div className="bg-brand-gradient px-6 py-5 text-white sm:px-8">
           <div className="text-xs font-semibold uppercase tracking-[0.2em] text-white/70">TechSummit · Cheat sheet</div>
           <div className="mt-1 text-2xl font-bold">{title}</div>
-          <div className="text-sm text-white/80">All snippets verified on {content.live ? runtimeLabel(content) : runtime}</div>
+          <div className="text-sm text-white/80">Runtime · {content.live ? runtimeLabel(content) : runtime}</div>
         </div>
         <div className="grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3">
           {content.cheat.map(sec => (

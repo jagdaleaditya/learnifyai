@@ -34,7 +34,7 @@ function StudioInner() {
   const [params, setParams] = useSearchParams();
   const course = useCourse(id);
   const navigate = useNavigate();
-  const { contents, patchContent } = useStore();
+  const { contents, setContent, updateCourse } = useStore();
   const { online } = useApi();
   const content = React.useMemo(() => contents[course.id] ?? mockContent(course.title, course.level, course.durationMin, course.runtime), [contents, course]);
   const [slides, setSlides] = React.useState<Slide[]>(() => content.slides);
@@ -48,16 +48,16 @@ function StudioInner() {
 
   React.useEffect(() => {
     if (params.get('new')) {
-      toast.success('Welcome to the Studio', { description: 'Your course is generated and verified. Edit any slide, then export.' });
+      toast.success('Welcome to the Studio', { description: 'Edit your slides and check their status before exporting.' });
       params.delete('new'); setParams(params, { replace: true });
     }
   }, [params, setParams]);
 
   const update = (i: number, patch: Partial<Slide>) => { setSlides(s => s.map((x, j) => (j === i ? { ...x, ...patch } : x))); setDirty(true); };
-  const save = async () => { setSaving(true); await sleep(700); if (content.live) patchContent(course.id, { slides }); setSaving(false); setDirty(false); toast.success('Changes saved', { description: `${course.title} · v${course.version + (dirty ? 1 : 0)} draft` }); };
+  const save = async () => { setSaving(true); await sleep(700); setContent(course.id, { ...content, slides }); updateCourse(course.id,{slides:slides.length,version:course.version+(dirty?1:0)}); setSaving(false); setDirty(false); toast.success('Changes saved', { description: `${course.title} · v${course.version + (dirty ? 1 : 0)} draft` }); };
 
-  const verified = course.snippets.total ? `${course.snippets.passed}/${course.snippets.total}` : '14/14';
-  const allPass = course.snippets.passed === course.snippets.total || !course.snippets.total;
+  const verified = course.snippets.total ? `${course.snippets.passed}/${course.snippets.total}` : 'Not run';
+  const allPass = content.live && course.snippets.total>0 && course.snippets.passed === course.snippets.total;
 
   return (
     <div className="flex flex-col gap-4">
@@ -69,7 +69,7 @@ function StudioInner() {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="truncate text-xl font-bold tracking-tight">{course.title}</h1>
               {course.status !== 'verified' && <StatusBadge status={course.status} />}
-              <Badge variant={allPass ? 'success' : 'warning'} className="font-semibold"><ShieldCheck /> {allPass ? 'Verified ✓' : 'Partially verified'} {verified} snippets</Badge>
+              <Badge variant={allPass ? 'success' : 'warning'} className="font-semibold"><ShieldCheck /> {!content.live ? 'Sample · unverified' : allPass ? 'Verified '+verified : 'Review · '+verified}</Badge>
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">v{course.version} · {course.runtime} · {slides.length} slides · edited {timeAgo(course.updatedAt)}{dirty && <span className="ml-2 font-medium text-amber-600">● Unsaved changes</span>}</p>
           </div>
@@ -79,7 +79,7 @@ function StudioInner() {
           <div className="flex items-center gap-2 rounded-xl border bg-card px-3 py-1.5 shadow-sm text-xs font-semibold">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
             <span className="text-muted-foreground hidden sm:inline">Theme:</span>
-            <select
+            <select aria-label="Slide theme"
               value={themeId}
               onChange={e => {
                 setThemeId(e.target.value);
@@ -166,7 +166,7 @@ function SlidesEditor({ slides, setSlides, active, setActive, update, onPreview,
     const bullets = ins.includes('short') || ins.includes('concise') ? slide.bullets.slice(0, 2).map(b => b.split(' ').slice(0, 5).join(' '))
       : ins.includes('example') ? [...slide.bullets.slice(0, 2), 'Real-world example: a bank transfer between two accounts']
       : slide.bullets.map(b => b.replace(/^./, c => c.toUpperCase()));
-    update(active, { bullets, status: slide.code ? 'passed' : slide.status, notes: slide.notes + (instruction ? `\n\n(Regenerated: “${instruction}”)` : '') });
+    update(active, { bullets, status: slide.code ? 'none' : slide.status, notes: slide.notes + (instruction ? `\n\n(Regenerated: “${instruction}”)` : '') });
     setRegen(false); setInstruction('');
     toast.success(`Slide ${active + 1} regenerated`, { description: slide.code ? 'Sample mode: code not re-run' : 'Only this slide was changed.' });
   };
@@ -175,14 +175,14 @@ function SlidesEditor({ slides, setSlides, active, setActive, update, onPreview,
   const addSlide = () => { const s = [...slides]; s.splice(active + 1, 0, { id: 'new-' + Date.now(), title: 'New Architecture Slide', layout: 'grid', bullets: ['Key Principle: Description here', 'Best Practice: Production recommendation'], notes: 'Speaker explanation for this new slide...', status: 'none' }); setSlides(s); setActive(active + 1); };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_320px]">
+    <div className="grid gap-4 lg:grid-cols-[156px_minmax(0,1fr)] xl:grid-cols-[156px_minmax(0,1fr)_264px]">
       {/* Thumbnails */}
       <Card className="order-2 p-2 lg:order-1">
         <div className="flex items-center justify-between px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           <span>Slides · {slides.length}</span>
           <Tip label="Add slide"><button onClick={addSlide} className="rounded p-1 hover:bg-muted" aria-label="Add slide"><Plus className="h-3.5 w-3.5" /></button></Tip>
         </div>
-        <ol className="flex gap-2 overflow-x-auto p-1 scrollbar-thin lg:max-h-[calc(100vh-240px)] lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden">
+        <ol aria-label="Slide thumbnails" tabIndex={0} className="flex gap-2 overflow-x-auto p-1 scrollbar-thin lg:max-h-[calc(100vh-240px)] lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden">
           {slides.map((s, i) => (
             <li key={s.id} draggable
               onDragStart={e => { setDragFrom(i); e.dataTransfer.effectAllowed = 'move'; }}
@@ -195,10 +195,10 @@ function SlidesEditor({ slides, setSlides, active, setActive, update, onPreview,
               <div className="mb-1 flex items-center gap-1.5 px-0.5 text-[11px] text-muted-foreground">
                 <GripVertical className="h-3 w-3 cursor-grab opacity-0 transition group-hover:opacity-100" />
                 <span className="font-semibold">{i + 1}</span>
-                <span className="truncate">{s.title}</span>
+                <button className="truncate text-left" aria-current={i===active} onClick={()=>setActive(i)}>{s.title}</button>
                 <span className="ml-auto"><Dot status={s.status} /></span>
               </div>
-              <div className="pointer-events-none overflow-hidden rounded-md border shadow-sm"><SlideCanvas slide={s} index={i} total={slides.length} brand={brand} /></div>
+              <div aria-hidden="true" className="pointer-events-none overflow-hidden rounded-md border shadow-sm"><SlideCanvas slide={s} index={i} total={slides.length} brand={brand} /></div>
             </li>
           ))}
         </ol>
@@ -217,7 +217,7 @@ function SlidesEditor({ slides, setSlides, active, setActive, update, onPreview,
               {/* Interactive Layout Selector */}
               <div className="flex items-center gap-1.5 text-xs font-semibold">
                 <span className="text-muted-foreground text-[11px]">Layout:</span>
-                <select
+                <select aria-label="Slide layout"
                   value={slide.layout}
                   onChange={e => {
                     update(active, { layout: e.target.value as any });
@@ -259,11 +259,11 @@ function SlidesEditor({ slides, setSlides, active, setActive, update, onPreview,
         </Card>
         <Card className="p-4">
           <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Verification status</div>
-          {slide.code ? (
+          {!content.live ? <p className="mt-2 text-sm">Sample slide · No execution results</p> : slide.code ? (
             <div className={cn('mt-3 rounded-lg border p-3', slide.status === 'passed' ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-500/20 dark:bg-emerald-500/5' : 'border-blue-200 bg-blue-50/70 dark:border-blue-500/20 dark:bg-blue-500/5')}>
               <div className="flex items-center gap-2 text-sm font-semibold">
                 {slide.status === 'passed' ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <Loader2 className="h-4 w-4 animate-spin text-blue-600" />}
-                {slide.status === 'passed' ? 'Code passed' : 'Verifying…'}
+                {slide.status === 'passed' ? 'Code passed' : 'Review required'}
               </div>
               <dl className="mt-2 grid grid-cols-2 gap-y-1 text-xs text-muted-foreground">
                 <dt>Runtime</dt><dd className="text-right font-mono text-foreground">{content.live ? runtimeLabel(content) : 'Java 21.0.2'}</dd>
@@ -285,7 +285,7 @@ function SlidesEditor({ slides, setSlides, active, setActive, update, onPreview,
             ))}
           </div>
           <Button variant="gradient" className="mt-3 w-full" onClick={regenerate} loading={regen}>{!regen && <RefreshCw />} Regenerate this slide</Button>
-          <p className="mt-2 text-[11px] text-muted-foreground">Only slide {active + 1} changes. Any code is re-verified automatically.</p>
+          <p className="mt-2 text-[11px] text-muted-foreground">Review slide {active + 1} before publishing.</p>
         </Card>
       </div>
 

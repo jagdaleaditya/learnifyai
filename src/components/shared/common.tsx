@@ -11,7 +11,7 @@ export function Logo({ className, compact, light }: { className?: string; compac
       {!compact && (
         <div className="min-w-0 leading-tight">
           <div className={cn('text-[15px] font-bold tracking-tight', light ? 'text-white' : 'text-foreground')}>Learnify<span className="text-primary">AI</span></div>
-          <div className={cn('truncate text-[11px]', light ? 'text-slate-400' : 'text-muted-foreground')}>Verified Course Material Studio</div>
+          <div className={cn('truncate text-[11px]', light ? 'text-slate-400' : 'text-muted-foreground')}>Course studio</div>
         </div>
       )}
     </div>

@@ -10,7 +10,6 @@
 | Personal data | `/api/auth/users`, `/api/auth/logs`, `/api/dataset`, `/api/ingest` require `Authorization: Bearer <ADMIN_TOKEN>` for remote callers; login endpoint only returns the caller's own profile (no IPs) |
 | CSRF / cross-site | Cross-origin requests blocked unless listed in `ALLOWED_ORIGINS`; POST must be `application/json` |
 | Abuse | Per-IP rate limits (Nginx + API), heavy routes 10/min, global job concurrency cap, login 10/min |
-| Code runner | 10 s timeout, kills the whole process group, output flood cut-off, memory caps (Java 256 MB, Node 256 MB), concurrency cap, `ENABLE_CODE_RUN=0` switch |
 | Input | Length/type validation on every route, export format allow-list, safe download filenames, email validation, https-only avatar URLs, browser cannot inject `system` prompts |
 | Errors | No stack traces; internal messages hidden when `NODE_ENV=production` |
 | Storage | Atomic user-DB writes, owner-only file permissions, prototype-pollution-safe parsing, crypto-random IDs |
@@ -34,10 +33,13 @@
 ```bash
 curl -H "Authorization: Bearer $ADMIN_TOKEN" https://yourdomain.com/api/auth/users
 ```
-From the server itself (`curl http://127.0.0.1:8787/...`) no token is needed.
 
-## Known limits (be aware)
+## Access and isolation
 
-- **Sign-in is a demo.** Email login accepts any password and the session lives in the browser. Do not treat a "logged-in" user as verified for anything sensitive. Real accounts need server-side auth (e.g. verify Firebase ID tokens with the Firebase Admin SDK).
-- **The code runner is not a full sandbox.** Generated code runs as a normal process on the server, with network access. Run the API as an unprivileged user (never root), ideally in its own container or VM, and keep backups of `server/data/`.
-- If you host the API on a different domain than the site, add it to `ALLOWED_ORIGINS` and to `connect-src` in the CSP (`deploy/nginx.conf`, `vercel.json`, `public/_headers`).
+Production admin routes require a separate ADMIN_TOKEN of at least 24 characters. Only local development permits loopback administration without a token. Configure proxy trust only for a known proxy chain. Guest mode is public, including document rendering. Do not use it for confidential course material on a shared device.
+
+Firebase Admin checks ID tokens on account, AI, backup and execution requests. Use a dedicated Firebase project, least-privilege credentials and restrictive Firestore rules. A valid account is not an entitlement or a billing quota. Apply enrollment controls before exposing a paid AI provider. The retrieval corpus is server-wide. Do not submit private training data.
+
+Execution is off by default and on Render. Each enabled job uses an existing image ID with no network, no host mounts, a read-only root filesystem, an unprivileged user, bounded temporary storage, time, CPU, memory, processes and output. Never grant a public web process access to a privileged production Docker daemon. Use an isolated disposable worker host with rootless Docker. Containers share the host kernel. Keep images patched and restart to pick up new image IDs.
+
+For cross-origin hosting set ALLOWED_ORIGINS to the exact frontend origin and update the static host CSP. Prefer same-origin HTTPS.

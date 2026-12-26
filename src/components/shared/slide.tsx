@@ -84,10 +84,10 @@ function MiniCode({ code, lang = 'java' }: { code: string; lang?: string }) {
   return (
     <Highlight code={code} language={lang === 'java' ? 'tsx' : lang} theme={themes.nightOwl}>
       {({ tokens, getLineProps, getTokenProps }) => (
-        <pre className="m-0 overflow-hidden whitespace-pre font-mono" style={{ fontSize: '1.45cqw', lineHeight: 1.55 }}>
+        <pre className="slide-source m-0 overflow-hidden whitespace-pre font-mono" style={{ fontSize: '1.45cqw', lineHeight: 1.55 }}>
           {tokens.map((line, i) => (
             <div key={i} {...getLineProps({ line })}>
-              <span className="inline-block select-none opacity-30 mr-[1.5cqw]" style={{ width: '2cqw', textAlign: 'right' }}>
+              <span className="inline-block select-none text-slate-300 mr-[1.5cqw]" style={{ width: '2cqw', textAlign: 'right' }}>
                 {i + 1}
               </span>
               {line.map((t, k) => <span key={k} {...getTokenProps({ token: t })} />)}
@@ -152,14 +152,14 @@ export function SlideCanvas({
       style={{
         fontSize: '1.05cqw',
         borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
-        color: isDark ? '#94A3B8' : '#64748B'
+        color: isDark ? '#E2E8F0' : '#334155'
       }}
     >
       <span className="flex items-center gap-[0.8cqw] font-bold" style={{ color: isDark ? '#FFFFFF' : '#0F172A' }}>
         <i className="inline-block rounded-full shadow-sm" style={{ width: '1.2cqw', height: '1.2cqw', background: `linear-gradient(135deg, ${brand.primary}, ${brand.secondary})` }} />
         {brand.logoText ?? 'LearnifyAI'}
       </span>
-      <span className="hidden sm:inline font-medium opacity-80">{brand.footer ?? 'Verified Course Material'}</span>
+      <span className="hidden sm:inline font-medium rounded px-1" style={{background:isDark?"#112032":"#fff"}}>{brand.footer ?? 'Teaching materials'}</span>
       {brand.showNumbers !== false && (
         <span className="font-mono font-bold px-[1.2cqw] py-[0.3cqw] rounded-full" style={{ background: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.04)' }}>
           {index + 1} / {total}
@@ -229,7 +229,7 @@ export function SlideCanvas({
 
         <div className="absolute bottom-[8%] left-[7%] flex items-center gap-[1.2cqw] rounded-full bg-black/20 backdrop-blur px-[1.6cqw] py-[0.6cqw] font-semibold" style={{ fontSize: '1.2cqw' }}>
           <span className="rounded-full animate-pulse" style={{ width: '0.9cqw', height: '0.9cqw', background: brand.accent }} />
-          Verified Code & Enterprise Architecture Courseware
+          Programming courseware
         </div>
       </div>
     );
@@ -361,7 +361,7 @@ export function SlideCanvas({
                 <i key={c} className="rounded-full inline-block" style={{ width: '0.85cqw', height: '0.85cqw', background: c }} />
               ))}
             </span>
-            <span className="rounded bg-slate-800/80 px-[1cqw] py-[0.2cqw] font-mono text-[1cqw] text-slate-400 uppercase tracking-widest">
+            <span className="rounded bg-slate-800/80 px-[1cqw] py-[0.2cqw] font-mono text-[1cqw] text-slate-200 uppercase tracking-widest">
               {slide.lang ?? 'Java 21'}
             </span>
           </div>
@@ -387,9 +387,9 @@ export function SlideCanvas({
                 borderColor: k ? brand.primary : isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'
               }}
             >
-              <h4 className="mb-[1.4cqw] font-bold pb-[0.8cqw] border-b" style={{ fontSize: '1.9cqw', color: k ? brand.primary : isDark ? '#FFFFFF' : '#0F172A', borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }}>
+              <h3 className="mb-[1.4cqw] font-bold pb-[0.8cqw] border-b" style={{ fontSize: '1.9cqw', color: k ? brand.primary : isDark ? '#FFFFFF' : '#0F172A', borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }}>
                 {col[0]}
-              </h4>
+              </h3>
               <ul className="space-y-[1.2cqw] flex-1">
                 {col.slice(1).map((b, idx) => (
                   <li key={idx} className="flex items-start gap-[0.8cqw]">
@@ -494,7 +494,7 @@ export function SlideCanvas({
               {slide.title}
             </h2>
             {slide.subtitle && (
-              <p {...edit('subtitle')} className="mt-[0.6cqw] font-medium" style={{ fontSize: '1.5cqw', color: isDark ? '#94A3B8' : '#64748B' }}>
+              <p {...edit('subtitle')} className="mt-[0.6cqw] font-medium" style={{ fontSize: '1.5cqw', color: isDark ? '#E2E8F0' : '#334155' }}>
                 {slide.subtitle}
               </p>
             )}

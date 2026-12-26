@@ -1,6 +1,6 @@
 // Course generation: LLM writes the material, the runner executes every snippet, failures are fed back (max 3 attempts).
 import { chat, chatJSON } from './llm.js';
-import { run, runnerFor, normalize, parseTests } from './runner.js';
+import { activeRunner, run, runnerFor, normalize, parseTests } from './runner.js';
 import * as kb from './knowledge.js';
 
 const SYSTEM = 'You are a senior curriculum author for programming trainers. You write accurate, runnable, classroom-ready material. Reply with ONLY a single valid JSON object, no prose, no markdown fences.';
@@ -67,7 +67,7 @@ async function pool(items, limit, fn) {
 
 export async function generateCourse(p, emit = () => {}) {
   const { topic, level = 'Beginner', language = 'Java', version = '', durationMin = 60, objectives = [], audience = '' } = p;
-  const runner = runnerFor(language);
+  const runner = activeRunner(language);
   const N = slideCount(durationMin), M = durationMin >= 90 ? 4 : 3, K = durationMin >= 90 ? 3 : 2;
   const lang = runner ?? 'java';
   const rules = runner ? ENV_RULES[runner] : `${language} (no local runner: write idiomatic snippets, they will be marked unverified)`;
@@ -92,7 +92,7 @@ Rules: exactly ${N} slides; first is layout "title" (bullets[0] = one-line subti
 
 Write ${M} short runnable code examples that teach the topic in order. Environment: ${rules}
 JSON shape: {"examples": [{"title": str, "description": str, "code": str, "expected_output": str}]}
-Rules: each program is complete, deterministic, prints its results to stdout, reads no input, uses no network, no randomness, no clock. At most 18 lines each. expected_output is EXACTLY what stdout prints.` }] }),
+Rules: each program is complete, deterministic, prints its results to stdout, reads no input, uses no randomness, no clock. At most 18 lines each. expected_output is EXACTLY what stdout prints.` }] }),
     chatJSON({ maxTokens: 9000, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `${brief}${grounding}
 
 Write ${K} practice exercises with automated tests. Environment: ${rules}
@@ -109,7 +109,7 @@ Rules: each *_code field is a COMPLETE program that contains the implementation 
   emit({ step: 2, pct: 45, log: `Code generated · ${rawEx.length} examples, ${rawXs.length} exercises` });
 
   // ---- Verification ----
-  emit({ step: 3, pct: 50, log: runner ? `Running every snippet on the ${language} toolchain (no network, ${MAX_ATTEMPTS} attempts)` : `No local runner for ${language}: snippets are marked unverified` });
+  emit({ step: 3, pct: 50, log: runner ? `Running every snippet on the ${language} toolchain (${MAX_ATTEMPTS} attempts)` : `No local runner for ${language}: snippets are marked unverified` });
   const snippets = [];
   const examples = await pool(rawEx, 3, async (ex, i) => {
     const base = { id: `e${i + 1}`, title: ex.title, description: ex.description, expected: normalize(ex.expected_output) };
@@ -188,7 +188,7 @@ Rules: each *_code field is a COMPLETE program that contains the implementation 
 }
 
 export async function regenerateSlide({ slide, instruction, course }) {
-  const runner = runnerFor(course.language);
+  const runner = activeRunner(course.language);
   const { data, provider } = await chatJSON({
     temperature: 0.5,
     messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `Course "${course.title}" (${course.language}, ${course.level}). Rewrite ONLY this slide.\nTrainer's instruction: ${instruction || 'Improve clarity and keep it concise.'}\n\nCurrent slide:\n${JSON.stringify({ title: slide.title, bullets: slide.bullets, notes: slide.notes, code: slide.code })}\n\nReturn JSON: {"title": str, "bullets": [str] (max 5, max 12 words), "notes": str${slide.code ? ', "code": str (complete runnable program only if the instruction needs code to change, otherwise return the same code)' : ''}}` }],
@@ -197,6 +197,7 @@ export async function regenerateSlide({ slide, instruction, course }) {
   let verification = null;
   if (slide.code) {
     out.code = data.code ?? slide.code;
+    if (!runner && out.code !== slide.code) out.status = "none";
     if (runner && out.code !== slide.code) {
       const v = await verifyLoop({ runner, code: out.code, label: 'slide code', check: res => (res.ok ? null : `Exited with code ${res.exitCode}: ${res.stderr.split('\n')[0]}`) });
       out.code = v.code; out.status = v.status === 'passed' ? 'passed' : 'failed';

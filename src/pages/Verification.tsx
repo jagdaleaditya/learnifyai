@@ -54,7 +54,7 @@ function MockVerification({ course, setCourse }: { course: string; setCourse: (c
   const [fixed, setFixed] = React.useState<Record<string, boolean>>({});
   const [selected, setSelected] = React.useState(snippets[3].id);
   const [checked, setChecked] = React.useState<string[]>([]);
-  const [lines, setLines] = React.useState<Line[]>([{ text: 'LearnifyAI sandbox · eclipse-temurin:21.0.2_13-jdk', tone: 'dim' }, { text: 'Ready. Press “Run All” to verify 8 snippets.', tone: 'dim' }]);
+  const [lines, setLines] = React.useState<Line[]>([{ text: 'Example session · eclipse-temurin:21.0.2_13-jdk', tone: 'dim' }, { text: 'Ready. Press “Simulate all” to verify 8 snippets.', tone: 'dim' }]);
   const [running, setRunning] = React.useState(false);
   const [codeEdits, setCodeEdits] = React.useState<Record<string, string>>({});
   const [failedOnce, setFailedOnce] = React.useState<Record<string, boolean>>({});
@@ -108,7 +108,7 @@ function MockVerification({ course, setCourse }: { course: string; setCourse: (c
     }
     log({ text: `■ Done: ${passed}/${ids.length} passed${autoFixed ? ` · ${autoFixed} auto-fixed` : ''}`, tone: 'ok' });
     setRunning(false);
-    if (ids.length === snippets.length) toast.success('All snippets verified', { description: 'Verification report updated.', action: { label: 'View report', onClick: () => navigate('/reports?open=rep-100') } });
+    if (ids.length === snippets.length) toast.success('Simulation complete', { description: 'Verification report updated.', action: { label: 'View report', onClick: () => navigate('/reports?open=rep-100') } });
   };
 
   const snip = snippets.find(s => s.id === selected)!;
@@ -131,7 +131,7 @@ function MockVerification({ course, setCourse }: { course: string; setCourse: (c
 
   return (
     <div>
-      <PageHeader eyebrow="Intelligence" title="Code Verification Center" description="Every snippet runs in an isolated container with the pinned runtime. Failures are fed back and auto-fixed, up to 3 attempts."
+      <PageHeader eyebrow="Intelligence" title="Code Verification Center" description="Sample simulation only. These results do not represent code execution."
         actions={<Button variant="outline" onClick={() => navigate('/reports')}><FileChartColumn /> View reports</Button>} />
 
       {/* Controls */}
@@ -142,7 +142,7 @@ function MockVerification({ course, setCourse }: { course: string; setCourse: (c
               <div className="mb-1.5 text-xs font-medium text-muted-foreground">Course</div>
               <Select value={course} onValueChange={setCourse} disabled={running}>
                 <SelectTrigger aria-label="Course"><SelectValue /></SelectTrigger>
-                <SelectContent>{courses.filter(c => c.snippets.total > 0).map(c => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent>
+                <SelectContent>{courses.map(c => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div>
@@ -155,15 +155,13 @@ function MockVerification({ course, setCourse }: { course: string; setCourse: (c
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => runIds(checked)} disabled={running || !checked.length}><PlayCircle /> Run Selected{checked.length ? ` (${checked.length})` : ''}</Button>
-            <Button variant="gradient" onClick={() => runIds(snippets.map(s => s.id))} loading={running}>{!running && <Play />} {running ? 'Running…' : 'Run All'}</Button>
+            <Button variant="gradient" onClick={() => runIds(snippets.map(s => s.id))} loading={running}>{!running && <Play />} {running ? 'Running…' : 'Simulate all'}</Button>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-dashed bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5 font-medium text-foreground"><span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" /></span> Sandbox ready</span>
-          <span className="inline-flex items-center gap-1"><Box className="h-3.5 w-3.5" /> Isolated container</span>·
-          <span className="inline-flex items-center gap-1"><WifiOff className="h-3.5 w-3.5" /> No network</span>·
-          <span className="inline-flex items-center gap-1"><Timer className="h-3.5 w-3.5" /> 5s timeout</span>·
-          <span className="font-mono">eclipse-temurin:21.0.2_13-jdk · 512 MB · 1 vCPU</span>
+          <span className="inline-flex items-center gap-1.5 font-medium text-foreground"><span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" /></span> Simulation</span>
+          <Box size={14}/> Sample data <WifiOff size={14}/> Offline <Timer size={14}/> Simulated timing
+
         </div>
       </Card>
 
@@ -272,7 +270,7 @@ function MockVerification({ course, setCourse }: { course: string; setCourse: (c
                 </CardContent>
               </Card>
             </TabsContent>
-            <TabsContent value="console"><Terminal lines={lines} className="h-72" title="sandbox console" /></TabsContent>
+            <TabsContent value="console"><Terminal lines={lines} className="h-72" title="Sample console" /></TabsContent>
           </Tabs>
 
           <Terminal lines={lines.slice(-8)} className="h-44" title="live output" />

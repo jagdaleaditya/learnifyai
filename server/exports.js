@@ -49,7 +49,7 @@ export async function pptx(course, content, brand = {}) {
 
       // Verification pill
       sl.addShape('roundRect', { x: 0.8, y: 5.0, w: 4.5, h: 0.45, fill: { color: '000000', transparency: 40 }, rectRadius: 0.2 });
-      sl.addText('✓ Code verified in an isolated container sandbox', { x: 0.9, y: 5.0, w: 4.3, h: 0.45, fontSize: 10, color: 'FFFFFF', valign: 'middle' });
+      sl.addText('Review code and verification results before teaching', { x: 0.9, y: 5.0, w: 4.3, h: 0.45, fontSize: 10, color: 'FFFFFF', valign: 'middle' });
       return;
     }
 
@@ -208,7 +208,7 @@ export const reportPdf = (course, c) => pdf(d => {
   p(d, `Runtime: ${rt(c)} · generated ${c.generatedAt || new Date().toISOString()} · model provider: ${c.provider || 'LearnifyAI'}`);
   p(d, `Snippets: ${summary.total ?? 0} · passed ${summary.passed ?? 0} · failed ${summary.failed ?? 0} · auto-fixed ${summary.autoFixed ?? 0} · unverified ${summary.skipped ?? 0}`);
   (c.snippets ?? []).forEach(s => {
-    h2(d, `${s.name} — ${String(s.status ?? 'passed').toUpperCase()}${(s.attempts?.length ?? 0) > 1 ? ` (attempt ${s.attempts.length})` : ''}`);
+    h2(d, `${s.name} — ${String(s.status ?? 'skipped').toUpperCase()}${(s.attempts?.length ?? 0) > 1 ? ` (attempt ${s.attempts.length})` : ''}`);
     (s.attempts ?? []).forEach(a => p(d, `Attempt ${a.n ?? 1}${a.part ? ' (' + a.part + ')' : ''}: ${a.ok ? 'passed' : 'failed'} · ${a.ms ?? 0} ms${a.problem ? ' · ' + String(a.problem).split('\n')[0] : ''}`));
   });
   footer(d, 'Verification report');

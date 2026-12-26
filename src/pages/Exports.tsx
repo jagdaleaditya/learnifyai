@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, useApi } from '@/lib/api';
-import { AlertTriangle, Check, CheckCircle2, Download, FileArchive, FileText, FileType2, History, Loader2, Package, Presentation, ScrollText, ListChecks, FlaskConical, NotebookPen, RotateCw } from 'lucide-react';
+import { Check, CheckCircle2, Download, FileArchive, FileText, FileType2, History, Loader2, Package, Presentation, ScrollText, ListChecks, FlaskConical, NotebookPen, RotateCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog';
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/misc';
 import { PageHeader } from '@/components/shared/common';
-import { exportFormats, exportHistory, layoutChecks } from '@/lib/mock-data';
+import { exportFormats, exportHistory } from '@/lib/mock-data';
 import { mockContent } from '@/lib/content';
 import { useStore } from '@/lib/store';
 import { cn, sleep, timeAgo } from '@/lib/utils';
@@ -22,9 +22,9 @@ const TONE: Record<string, string> = { PPTX: 'from-orange-500 to-red-500', PDF: 
 export default function Exports() {
   const navigate = useNavigate();
   const { courses, contents } = useStore();
-  const { online } = useApi();
+  const { health: online } = useApi();
   const [params] = useSearchParams();
-  const exportable = courses.filter(c => c.status === 'verified' || c.status === 'review');
+  const exportable = courses;
   const [courseId, setCourseId] = React.useState(params.get('course') ?? exportable.find(c => contents[c.id]?.live)?.id ?? exportable[0]?.id ?? 'java-oop');
   const course = courses.find(c => c.id === courseId) ?? courses[0];
   const content = React.useMemo(() => contents[course.id] ?? mockContent(course.title, course.level, course.durationMin, course.runtime, course.language), [contents, course]);
@@ -34,7 +34,7 @@ export default function Exports() {
   const [pkgPct, setPkgPct] = React.useState(0);
   const [pkgStep, setPkgStep] = React.useState(0);
   const [pkgReady, setPkgReady] = React.useState<null | (() => Promise<void>)>(null);
-  const [history, setHistory] = React.useState(exportHistory);
+  const [history, setHistory] = React.useState<typeof exportHistory>([]);
 
   const download = async (id: string, label: string, _ext?: string, _size?: string) => {
     setBusy(id);
@@ -52,7 +52,7 @@ export default function Exports() {
     setBusy(null);
   };
 
-  const PKG_STEPS = ['Rendering slides', 'Embedding fonts', 'Bundling code & tests', 'Validating layout', 'Compressing package'];
+  const PKG_STEPS = ['Rendering slides', 'Embedding fonts', 'Bundling code & tests', 'Preparing handouts', 'Compressing package'];
   const exportAll = async () => {
     setPkgOpen(true);
     setPkgPct(15);
@@ -83,19 +83,19 @@ export default function Exports() {
         setHistory(h => [{ id: 'ex' + Date.now(), course: course.title, version: `v${course.version}`, format: 'Full package', size: 'ZIP bundle', date: new Date().toISOString() }, ...h]);
       } else {
         setPkgStep(PKG_STEPS.length);
-        setPkgPct(100);
+        setPkgOpen(false);
         toast.error('Export failed', { description: 'API server is offline' });
       }
     } catch (e) {
       setPkgStep(PKG_STEPS.length);
-      setPkgPct(100);
+      setPkgOpen(false);
       toast.error('Export failed', { description: e instanceof Error ? e.message : undefined });
     }
   };
 
   return (
     <div>
-      <PageHeader eyebrow="Resources" title="Exports & Downloads" description="Download verified course material in every format, individually or as one package."
+      <PageHeader eyebrow="Resources" title="Exports & Downloads" description="Download course material in every format, individually or as one package."
         actions={
           <Select value={courseId} onValueChange={setCourseId}>
             <SelectTrigger className="w-[260px]" aria-label="Course"><SelectValue /></SelectTrigger>
@@ -108,7 +108,7 @@ export default function Exports() {
         <div className="flex flex-col gap-5 bg-gradient-to-r from-indigo-600/[.06] via-violet-600/[.06] to-transparent p-5 sm:flex-row sm:items-center sm:p-6">
           <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand-gradient text-white shadow-lg shadow-indigo-500/25"><Package className="h-6 w-6" /></div>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{course.title}</h2><Badge variant="success"><CheckCircle2 /> {course.snippets.passed}/{course.snippets.total} verified</Badge><Badge variant="secondary">v{course.version}</Badge></div>
+            <div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{course.title}</h2><Badge variant="secondary"><CheckCircle2 /> {content.live && course.snippets.total ? course.snippets.passed+'/'+course.snippets.total+' passed' : 'Unverified'}</Badge><Badge variant="secondary">v{course.version}</Badge></div>
             <p className="mt-0.5 text-sm text-muted-foreground">Everything below in one ZIP: slides, notes, code, exercises, quiz, cheat sheet and report{contents[course.id]?.live ? ' · real files' : ' · sample data'}</p>
           </div>
           <Button variant="gradient" size="lg" onClick={exportAll}><Package /> Export Full Course Package</Button>
@@ -139,14 +139,8 @@ export default function Exports() {
         </div>
 
         <Card className="h-fit">
-          <CardHeader><CardTitle>Layout validation</CardTitle><CardDescription>Checked on the rendered PPTX and PDF</CardDescription></CardHeader>
-          <CardContent className="space-y-2">
-            {layoutChecks.map(c => (
-              <div key={c.label} className={cn('flex gap-3 rounded-lg border p-3', !c.ok && 'border-amber-200 bg-amber-50/60 dark:border-amber-500/20 dark:bg-amber-500/5')}>
-                {c.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />}
-                <div><div className="text-sm font-medium">{c.label} {c.ok ? '✓' : '⚠'}</div><div className="text-xs text-muted-foreground">{c.detail}</div></div>
-              </div>
-            ))}
+          <CardHeader><CardTitle>Before sharing</CardTitle><CardDescription>Check the exported documents for clipping, readable code and speaker notes.</CardDescription></CardHeader>
+          <CardContent>
             <Button variant="outline" className="mt-2 w-full" onClick={() => navigate(`/studio/${course.id}`)}>Review slides in Studio</Button>
           </CardContent>
         </Card>
@@ -157,7 +151,7 @@ export default function Exports() {
         <Table>
           <THead><TR className="hover:bg-transparent"><TH>Course</TH><TH>Version</TH><TH>Format</TH><TH className="hidden sm:table-cell">Size</TH><TH>Exported</TH><TH className="text-right">Action</TH></TR></THead>
           <TBody>
-            {history.map(h => (
+            {history.filter(h=>h.course===course.title).map(h => (
               <TR key={h.id}>
                 <TD className="font-medium">{h.course}</TD>
                 <TD><Badge variant="secondary" className="font-mono">{h.version}</Badge></TD>
