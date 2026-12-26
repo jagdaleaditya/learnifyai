@@ -4,19 +4,7 @@ import { Card } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
 
-export function Logo({ className, compact, light }: { className?: string; compact?: boolean; light?: boolean }) {
-  return (
-    <div className={cn('flex items-center gap-2.5', className)}>
-      <img src={`${import.meta.env.BASE_URL}logo.jpg`} alt="LearnifyAI" className="h-10 w-10 shrink-0 rounded-[10px] shadow-md shadow-indigo-500/25 object-cover" />
-      {!compact && (
-        <div className="min-w-0 leading-tight">
-          <div className={cn('text-[15px] font-bold tracking-tight', light ? 'text-white' : 'text-foreground')}>Learnify<span className="text-primary">AI</span></div>
-          <div className={cn('truncate text-[11px]', light ? 'text-slate-400' : 'text-muted-foreground')}>Course studio</div>
-        </div>
-      )}
-    </div>
-  );
-}
+export { Logo } from './Logo';
 
 export function PageHeader({ title, description, actions, eyebrow, className }: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; eyebrow?: React.ReactNode; className?: string }) {
   return (

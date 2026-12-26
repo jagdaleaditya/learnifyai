@@ -82,7 +82,7 @@
 /* ───────────────────────── Motion system ─────────────────────────
    Subtle, purposeful animation layered on top of the existing template.
    Everything respects prefers-reduced-motion via the rule above. */
-:root { --ease-out: cubic-bezier(.22, 1, .36, 1); }
+:root:not(.dark) { --ease-out: cubic-bezier(.22, 1, .36, 1); }
 
 @keyframes rise-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes soft-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -185,7 +185,7 @@ button:hover svg.lucide-arrow-right, a:hover svg.lucide-arrow-right { transform:
 .term-seq > *:nth-child(2) { animation-delay: 1.25s; }
 .term-seq > *:nth-child(3) { animation-delay: 1.6s; }
 
-:root {
+:root:not(.dark) {
   --primary: 165 54% 24%;
   --ring: 165 54% 30%;
   --muted: 150 16% 95%;
@@ -212,3 +212,15 @@ button:hover svg.lucide-arrow-right, a:hover svg.lucide-arrow-right { transform:
   *,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important}
 }
 .slide-source .token.comment { color:#b1c7c1!important; }
+
+.brand-ai { color: #24745a; }
+.dark .brand-ai { color: #a7eaca; }
+.brand-home .brand-ai { color: #24745a; }
+.lesson-frame, .auth-surface {
+  background-image: radial-gradient(circle, #2253401a 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.dark .bg-sidebar { background: hsl(var(--card)); color: #e2ebe7; }
+.dark .bg-sidebar .text-sidebar-fg { color: #e2ebe7; }
+.dark .bg-sidebar .text-sidebar-muted { color: #a4bcb1; }
+.dark .bg-sidebar :is(a, button):hover { background: #21433c; color: white; }

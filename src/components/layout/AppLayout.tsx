@@ -52,19 +52,14 @@ function isActive(pathname: string, to: string, match?: string) {
 
 function Sidebar({ collapsed, onToggle, onNavigate, mobile }: { collapsed: boolean; onToggle?: () => void; onNavigate?: () => void; mobile?: boolean }) {
   const { pathname } = useLocation();
+  const go = useNavigate();
+  const navigateDashboard = () => { go("/dashboard"); onNavigate?.(); };
   return (
     <aside aria-label="Workspace sidebar" className={cn('flex h-full flex-col border-r bg-sidebar text-sidebar-fg', collapsed ? 'w-[76px]' : 'w-[264px]', 'transition-[width] duration-300')}>
       <div className={cn('flex h-16 shrink-0 items-center gap-2 border-b', collapsed ? 'justify-center px-2' : 'px-5')}>
-        <Logo compact={collapsed} className="min-w-0" />
+        <button onClick={() => navigateDashboard()} aria-label="LearnifyAI dashboard" className="flex rounded-lg"><Logo compact={collapsed} /></button>
         {mobile && <button onClick={onNavigate} aria-label="Close menu" className="ml-auto rounded-md p-1.5 text-slate-500 hover:bg-sidebar-hover hover:text-slate-900"><X className="h-5 w-5" /></button>}
       </div>
-      {!collapsed && (
-        <div className="px-5 pt-4">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-700">
-            <span className="ping-dot h-1.5 w-1.5 rounded-full bg-emerald-400" /> Teaching space
-          </span>
-        </div>
-      )}
       <nav className="scrollbar-thin flex-1 overflow-y-auto px-3 py-4" aria-label="Workspace navigation">
         {NAV.map(g => (
           <div key={g.group} className="mb-5">
@@ -76,8 +71,8 @@ function Sidebar({ collapsed, onToggle, onNavigate, mobile }: { collapsed: boole
                   <NavLink aria-label={collapsed ? item.label : undefined} to={item.to} onClick={onNavigate}
                     className={cn('group flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-all',
                       collapsed && 'justify-center px-0',
-                      active ? 'bg-primary text-white shadow-md shadow-indigo-500/30' : 'text-sidebar-fg hover:bg-sidebar-hover hover:text-slate-900')}>
-                    <item.icon className={cn('h-[18px] w-[18px] shrink-0 transition-transform duration-300 group-hover:scale-110', active ? 'text-white' : 'text-slate-400 group-hover:text-slate-900')} />
+                      active ? 'bg-primary text-white' : 'text-sidebar-fg hover:bg-sidebar-hover hover:text-slate-900')}>
+                    <item.icon className={cn('h-[18px] w-[18px] shrink-0 transition-transform duration-300 group-hover:scale-110', active ? 'text-white' : 'text-sidebar-muted')} />
                     {!collapsed && <span className="truncate">{item.label}</span>}
                   </NavLink>
                 );
